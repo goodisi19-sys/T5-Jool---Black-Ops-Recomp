@@ -93,6 +93,7 @@ final class T5Settings {
     int touchSmooth = 50; // 0..100 (bo1_touch_smooth = /100)
     boolean touchButtonLook = true; // bo1_touch_button_look: dragging on Fire / Aim turns the camera
     boolean touchAdsFire = false;   // bo1_touch_adsfire: the AIM+FIRE button
+    boolean touchAdsToggle = false; // bo1_touch_adstoggle: the Aim button toggles aiming instead of being held
     boolean touchSticks = false;    // bo1_touch_sticks: L3 and R3 buttons
     boolean touchAutoSprint = true; // bo1_touch_autosprint: the stick past its ring sprints
     int mouseSens = 50;             // sensitivity x10 (the game's default 5.0)
@@ -241,6 +242,7 @@ final class T5Settings {
         s.touchSmooth = Math.max(0, Math.min(100, p.getInt("touchSmooth", 50)));
         s.touchButtonLook = p.getBoolean("touchButtonLook", true);
         s.touchAdsFire = p.getBoolean("touchAdsFire", false);
+        s.touchAdsToggle = p.getBoolean("touchAdsToggle", false);
         s.touchSticks = p.getBoolean("touchSticks", false);
         s.touchAutoSprint = p.getBoolean("touchAutoSprint", true);
         s.mouseSens = p.getInt("mouseSens", 50);
@@ -309,6 +311,7 @@ final class T5Settings {
             .putInt("touchSmooth", touchSmooth)
             .putBoolean("touchButtonLook", touchButtonLook)
             .putBoolean("touchAdsFire", touchAdsFire)
+            .putBoolean("touchAdsToggle", touchAdsToggle)
             .putBoolean("touchSticks", touchSticks)
             .putBoolean("touchAutoSprint", touchAutoSprint)
             .putInt("mouseSens", mouseSens)
@@ -475,6 +478,7 @@ final class T5Settings {
         set(a, "bo1_touch_smooth", String.valueOf(touchSmooth / 100.0f));
         set(a, "bo1_touch_button_look", touchButtonLook ? "1" : "0");
         set(a, "bo1_touch_adsfire", touchAdsFire ? "1" : "0");
+        set(a, "bo1_touch_adstoggle", touchAdsToggle ? "1" : "0");
         set(a, "bo1_touch_sticks", touchSticks ? "1" : "0");
         set(a, "bo1_touch_autosprint", touchAutoSprint ? "1" : "0");
         set(a, "sensitivity", String.format(java.util.Locale.US, "%.1f", mouseSens / 10.0f));

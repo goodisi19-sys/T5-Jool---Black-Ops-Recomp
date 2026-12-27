@@ -42,7 +42,7 @@ namespace
 {
 const dvar_s *bo1_touch_autosprint, *t5_kbmAdsHold;
 const dvar_s *bo1_touch, *bo1_touch_opacity, *bo1_touch_scale, *bo1_touch_look, *bo1_touch_autohide, *bo1_touch_smooth,
-    *bo1_touch_button_look, *bo1_touch_adsfire, *bo1_touch_sticks;
+    *bo1_touch_button_look, *bo1_touch_adsfire, *bo1_touch_sticks, *bo1_touch_adstoggle;
 
 enum Role
 {
@@ -370,6 +370,12 @@ void RemoveFinger(SDL_FingerID id)
 bool Enabled()
 {
     return bo1_touch && bo1_touch->current.enabled;
+}
+
+// T5Jool: the Aim touch button toggles aiming instead of being held
+bool AdsToggleEnabled()
+{
+    return bo1_touch_adstoggle && bo1_touch_adstoggle->current.enabled;
 }
 
 // T5Jool: touch samples arrive in uneven bursts that do not line up with the game's frames, so the
@@ -803,6 +809,8 @@ void BO1Touch_Init()
     bo1_touch_adsfire = _Dvar_RegisterBool("bo1_touch_adsfire", false, 1u,
                                             "T5Jool: AIM+FIRE touch button (aims, then fires, with one finger)");
     bo1_touch_sticks = _Dvar_RegisterBool("bo1_touch_sticks", false, 1u, "T5Jool: L3 and R3 touch buttons (stick clicks)");
+    bo1_touch_adstoggle = _Dvar_RegisterBool("bo1_touch_adstoggle", false, 1u,
+        "T5Jool: the Aim touch button toggles aiming (tap to aim, tap again to stop) instead of being held");
     bo1_touch_autosprint = _Dvar_RegisterBool("bo1_touch_autosprint", true, 1u,
         "T5Jool: pushing the touch stick past its ring sprints (off: only the sprint button)");
     t5_kbmAdsHold = _Dvar_RegisterBool("t5_kbmAdsHold", false, 1u,
@@ -897,6 +905,10 @@ bool BO1Touch_HandleEvent(const SDL_Event *e)
         {
             f.role = ROLE_BUTTON;
             f.button = b;
+            // T5Jool: tap to aim, tap again to stop. The game's own "toggleads" command flips the
+            // same aiming state the right mouse button uses when it toggles.
+            if (s_buttons[b].icon == ICON_ADS && AdsToggleEnabled())
+                Cbuf_AddText(0, "toggleads\n");
         }
         else if (x < s_W * 0.45f && y > s_H * 0.25f)
         {
@@ -1071,6 +1083,9 @@ bool BO1Touch_GetPad(XINPUT_GAMEPAD *pad)
         if (f.role == ROLE_BUTTON)
         {
             const Button &b = s_buttons[f.button];
+            // in toggle mode the Aim tap sent "toggleads"; holding the button must not also hold the trigger
+            if (b.icon == ICON_ADS && AdsToggleEnabled())
+                continue;
             pad->wButtons |= b.xbutton;
             if (b.trigger == 1)
                 pad->bLeftTrigger = 255;
