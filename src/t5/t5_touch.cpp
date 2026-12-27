@@ -165,6 +165,7 @@ SDL_FingerID s_menuFinger[10];
 int s_menuFingerCount;
 bool s_menuMouseHeld;   // the mouse SDL made from a touch started on a menu button: dropped until released
 bool s_hidden;     // controller vero in uso
+bool s_adsToggled; // T5Jool: the Aim button was tapped (toggle mode): keep the left trigger held
 float s_W = 1280.0f, s_H = 720.0f;
 float s_lookRemX, s_lookRemY;
 
@@ -905,10 +906,10 @@ bool BO1Touch_HandleEvent(const SDL_Event *e)
         {
             f.role = ROLE_BUTTON;
             f.button = b;
-            // T5Jool: tap to aim, tap again to stop. The game's own "toggleads" command flips the
-            // same aiming state the right mouse button uses when it toggles.
-            if (s_buttons[b].icon == ICON_ADS && AdsToggleEnabled())
-                Cbuf_AddText(0, "toggleads\n");
+            // T5Jool: tap to aim, tap again to stop. The trigger is kept held in BO1Touch_GetPad,
+            // exactly as if the finger never left the Aim button.
+            if (s_buttons[b].icon == ICON_ADS)
+                s_adsToggled = AdsToggleEnabled() && !s_adsToggled;
         }
         else if (x < s_W * 0.45f && y > s_H * 0.25f)
         {
@@ -1131,6 +1132,9 @@ bool BO1Touch_GetPad(XINPUT_GAMEPAD *pad)
             pad->sThumbLY = (SHORT)(-vy * 32767.0f);
         }
     }
+    // T5Jool: toggle mode holds the left trigger while aimed, like a held Aim button
+    if (AdsToggleEnabled() && s_adsToggled)
+        pad->bLeftTrigger = 255;
     return true;
 }
 
@@ -1262,6 +1266,8 @@ void BO1Touch_Draw(int localClientNum)
         std::lock_guard<std::mutex> l(s_lock);
         s_inGame = inGame;
         s_fingerCount = 0;
+        if (!inGame)
+            s_adsToggled = false;
     }
     if (s_layoutLoaded && !s_editing && strcmp(s_layoutMode, CurrentLayoutMode()) != 0)
         s_layoutLoaded = false;   // another mode: its own layout
@@ -1356,6 +1362,8 @@ void BO1Touch_Draw(int localClientNum)
         bool pressed = false;
         for (int f = 0; f < s_fingerCount; ++f)
             pressed |= s_fingers[f].role == ROLE_BUTTON && s_fingers[f].button == i;
+        if (s_buttons[i].icon == ICON_ADS && AdsToggleEnabled() && s_adsToggled)
+            pressed = true; // toggle aim: the button stays lit while aiming
         float cx, cy, r;
         ButtonCenter(i, &cx, &cy, &r);
         const float rr = pressed ? r * 0.93f : r; // si "schiaccia" un po'

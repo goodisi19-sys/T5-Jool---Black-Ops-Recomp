@@ -36,6 +36,18 @@ jobs:
       - name: Prepare Android SDK, NDK and native dependencies
         run: tools/android/setup.sh
 
+      - name: Set up signing key
+        env:
+          T5_KEYSTORE_BASE64: ${{ secrets.T5_KEYSTORE_BASE64 }}
+          T5_KEYSTORE_PASSWORD: ${{ secrets.T5_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$T5_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/t5jool-release.jks"
+          chmod 600 "$RUNNER_TEMP/t5jool-release.jks"
+          {
+            echo "T5_KEYSTORE=$RUNNER_TEMP/t5jool-release.jks"
+            echo "T5_KEYSTORE_PASSWORD=$T5_KEYSTORE_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Build APK (generic ARMv8.0-A)
         run: tools/t5/build_android.sh
 
